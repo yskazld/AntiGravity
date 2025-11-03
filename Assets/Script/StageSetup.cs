@@ -39,7 +39,6 @@ public class StageSetup : MonoBehaviour
 
         SetupStageBounds();
         AdjustCamera();
-        SetCameraSizeByStageSize();
         SetUpTopLine();
         SetUpSpawnPoint();
 
@@ -84,12 +83,12 @@ public class StageSetup : MonoBehaviour
 
         float stageWidth = blockWidth * blockSize;
         float stageHeight = blockHeight * blockSize;
-        float margin = 1.5f; // 少し余白を持たせる
+        var sizing = ResolveStageCameraSizing(stageHeight);
 
         // 必要なカメラのサイズ（高さ方向が基準）
-        float targetHeight = (stageHeight / 2f) + margin;
-        float targetWidth = (stageWidth / cam.aspect / 2f) + margin;
-        cam.orthographicSize = Mathf.Max(targetHeight, targetWidth);
+        float targetHeight = (stageHeight / 2f) + sizing.padding;
+        float targetWidth = (stageWidth / cam.aspect / 2f) + sizing.padding;
+        cam.orthographicSize = Mathf.Max(targetHeight, targetWidth, sizing.referenceSize);
 
         // カメラの位置を中央に（Y方向は上にオフセットを考慮）
         float xOffset = blockSize * 7f; // すでに壁に合わせてステージを右にずらしてる
@@ -100,23 +99,41 @@ public class StageSetup : MonoBehaviour
         cam.transform.position = new Vector3(xCenter, yCenter, -10f);
     }
 
-    void SetCameraSizeByStageSize()
+    private struct StageCameraSizing
     {
-        Camera cam = Camera.main;
-        if (cam == null || !cam.orthographic) return;
+        public float padding;
+        public float referenceSize;
+    }
 
+    StageCameraSizing ResolveStageCameraSizing(float stageHeight)
+    {
+        const float basePadding = 1.5f; // どのステージでも最低限確保する余白
+        float referenceSize = GetStageReferenceCameraSize();
+        float halfHeight = stageHeight / 2f;
+
+        float padding = Mathf.Max(referenceSize - halfHeight, basePadding);
+
+        return new StageCameraSizing
+        {
+            padding = padding,
+            referenceSize = Mathf.Max(referenceSize, halfHeight + basePadding)
+        };
+    }
+
+    float GetStageReferenceCameraSize()
+    {
         if (blockWidth == 6 && blockHeight == 12)
-            cam.orthographicSize = 12.5f;
-        else if (blockWidth == 10 && blockHeight == 20)
-            cam.orthographicSize = 20f;
-        else if (blockWidth == 20 && blockHeight == 40)
-            cam.orthographicSize = 40f;
-        else if (blockWidth == 10 && blockHeight == 10)
-            cam.orthographicSize = 14f;
-        else if (blockWidth == 20 && blockHeight == 20)
-            cam.orthographicSize = 25f;
-        else
-            cam.orthographicSize = 22f; // ← 保険：中間サイズ（未定義サイズ用）
+            return 12.5f;
+        if (blockWidth == 10 && blockHeight == 20)
+            return 20f;
+        if (blockWidth == 20 && blockHeight == 40)
+            return 40f;
+        if (blockWidth == 10 && blockHeight == 10)
+            return 14f;
+        if (blockWidth == 20 && blockHeight == 20)
+            return 25f;
+
+        return 22f; // ← 保険：中間サイズ（未定義サイズ用）
     }
 
     void SetUpTopLine()
@@ -195,4 +212,3 @@ public class StageSetup : MonoBehaviour
     // }
 
 }
-

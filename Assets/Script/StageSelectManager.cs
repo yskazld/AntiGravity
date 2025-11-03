@@ -167,7 +167,7 @@ public class StageSelectManager : MonoBehaviour
             case 5:
             case 6: return 10; //10
             case 7:
-            case 8: return 15; //15
+            case 8: return 10; //10
             case 9: return 20; //20
             default: return 0;
         }

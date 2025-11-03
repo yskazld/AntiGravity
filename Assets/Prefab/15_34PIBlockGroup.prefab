@@ -51,6 +51,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 45eab851390e84c1d9ccfe48baa9f1e4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  holdDropMultiplier: 2
+  maxDropMultiplier: 8
   originalPrefab: {fileID: 1972276649435152904}
   ghostUnitPrefab: {fileID: 3355847624943289598, guid: f676d1c4e0cf041e7b4f9018588ffcbc, type: 3}
   collisionMask:
@@ -98,6 +100,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 182a0f9bffd384a56a0d848f8b39e2f9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  useHoldAutoRepeat: 1
+  downInitialDelay: 0.12
+  downRepeatMin: 0.05
+  downRepeatMax: 0.12
+  downTapWindow: 0.5
+  addPerTap: 0.75
+  maxMultiplier: 6
+  decayPerSec: 1.5
 --- !u!1001 &1494480000995429483
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -120,11 +130,11 @@ PrefabInstance:
       objectReference: {fileID: 21300000, guid: 95248093a89944c6c8cd108a96cdf8c0, type: 3}
     - target: {fileID: 3842007038459034347, guid: 6e9a2b4a36876404584a389d20173a5a, type: 3}
       propertyPath: m_Color.b
-      value: 0.5019608
+      value: 0.2509804
       objectReference: {fileID: 0}
     - target: {fileID: 3842007038459034347, guid: 6e9a2b4a36876404584a389d20173a5a, type: 3}
       propertyPath: m_Color.g
-      value: 0.5411765
+      value: 0.84313726
       objectReference: {fileID: 0}
     - target: {fileID: 3842007038459034347, guid: 6e9a2b4a36876404584a389d20173a5a, type: 3}
       propertyPath: m_Color.r
@@ -206,11 +216,11 @@ PrefabInstance:
       objectReference: {fileID: 21300000, guid: 95248093a89944c6c8cd108a96cdf8c0, type: 3}
     - target: {fileID: 3842007038459034347, guid: 6e9a2b4a36876404584a389d20173a5a, type: 3}
       propertyPath: m_Color.b
-      value: 0.5019608
+      value: 0.2509804
       objectReference: {fileID: 0}
     - target: {fileID: 3842007038459034347, guid: 6e9a2b4a36876404584a389d20173a5a, type: 3}
       propertyPath: m_Color.g
-      value: 0.5411765
+      value: 0.84313726
       objectReference: {fileID: 0}
     - target: {fileID: 3842007038459034347, guid: 6e9a2b4a36876404584a389d20173a5a, type: 3}
       propertyPath: m_Color.r
@@ -304,11 +314,11 @@ PrefabInstance:
       objectReference: {fileID: 21300000, guid: 95248093a89944c6c8cd108a96cdf8c0, type: 3}
     - target: {fileID: 3842007038459034347, guid: 6e9a2b4a36876404584a389d20173a5a, type: 3}
       propertyPath: m_Color.b
-      value: 0.5019608
+      value: 0.2509804
       objectReference: {fileID: 0}
     - target: {fileID: 3842007038459034347, guid: 6e9a2b4a36876404584a389d20173a5a, type: 3}
       propertyPath: m_Color.g
-      value: 0.5411765
+      value: 0.84313726
       objectReference: {fileID: 0}
     - target: {fileID: 3842007038459034347, guid: 6e9a2b4a36876404584a389d20173a5a, type: 3}
       propertyPath: m_Color.r
@@ -390,11 +400,11 @@ PrefabInstance:
       objectReference: {fileID: 21300000, guid: 95248093a89944c6c8cd108a96cdf8c0, type: 3}
     - target: {fileID: 3842007038459034347, guid: 6e9a2b4a36876404584a389d20173a5a, type: 3}
       propertyPath: m_Color.b
-      value: 0.5019608
+      value: 0.2509804
       objectReference: {fileID: 0}
     - target: {fileID: 3842007038459034347, guid: 6e9a2b4a36876404584a389d20173a5a, type: 3}
       propertyPath: m_Color.g
-      value: 0.5411765
+      value: 0.84313726
       objectReference: {fileID: 0}
     - target: {fileID: 3842007038459034347, guid: 6e9a2b4a36876404584a389d20173a5a, type: 3}
       propertyPath: m_Color.r
@@ -480,11 +490,11 @@ PrefabInstance:
       objectReference: {fileID: 21300000, guid: 95248093a89944c6c8cd108a96cdf8c0, type: 3}
     - target: {fileID: 3842007038459034347, guid: 6e9a2b4a36876404584a389d20173a5a, type: 3}
       propertyPath: m_Color.b
-      value: 0.5019608
+      value: 0.2509804
       objectReference: {fileID: 0}
     - target: {fileID: 3842007038459034347, guid: 6e9a2b4a36876404584a389d20173a5a, type: 3}
       propertyPath: m_Color.g
-      value: 0.5411765
+      value: 0.84313726
       objectReference: {fileID: 0}
     - target: {fileID: 3842007038459034347, guid: 6e9a2b4a36876404584a389d20173a5a, type: 3}
       propertyPath: m_Color.r

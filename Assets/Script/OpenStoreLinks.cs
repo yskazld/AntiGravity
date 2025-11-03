@@ -3,6 +3,15 @@ using UnityEngine;
 public class OpenStoreLinks : MonoBehaviour
 {
     public GameObject LinkPanel; // ← Inspector でアサイン
+
+    void Awake()
+    {
+        if (LinkPanel != null)
+        {
+            LinkPanel.SetActive(false);
+        }
+    }
+
     public void OpenGooglePlay()
     {
         Application.OpenURL("https://play.google.com/store/apps/developer?id=azld.nomi.com&hl=ja");

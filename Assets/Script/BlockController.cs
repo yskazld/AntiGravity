@@ -84,7 +84,7 @@ public class BlockController : MonoBehaviour
         {
             downHeld = false;
         }
-        
+
         // ▼ 連打が止まったら徐々に倍率を1へ戻す
         if (SoftDropMultiplier > 1f && (Time.time - lastDownTapTime) > downTapWindow)
         {
@@ -121,6 +121,8 @@ public class BlockController : MonoBehaviour
             (fallDir == CameraController.GravityDirection.Left && keyDir == CameraController.GravityDirection.Right) ||
             (fallDir == CameraController.GravityDirection.Right && keyDir == CameraController.GravityDirection.Left);
 
+        // 反対方向キー入力時は HardDrop（Down も例外なく対象）
+
         if (isOpposite)
         {
             blockGroup.HardDrop();
@@ -135,20 +137,38 @@ public class BlockController : MonoBehaviour
         }
     }
 
-    public void OnPressRotateLeft() => blockGroup.TryRotate(90f);
-    public void OnPressRotateRight() => blockGroup.TryRotate(-90f);
+    // public void OnPressRotateLeft() => blockGroup.TryRotate(90f);
+    // public void OnPressRotateRight() => blockGroup.TryRotate(-90f);
+
+    // public void OnPressHold()
+    // {
+    //     bool didHold = GameManager.Instance.HoldCurrentBlock();
+    //     if (didHold) blockGroup.DeleteGhost();
+    // }
+
+    // // UIボタン用
+    // public void OnPressMoveLeft() => HandleDirectionalKey(Vector2.left, CameraController.GravityDirection.Left);
+    // public void OnPressMoveRight() => HandleDirectionalKey(Vector2.right, CameraController.GravityDirection.Right);
+    // public void OnPressMoveDown() => HandleDirectionalKey(Vector2.down, CameraController.GravityDirection.Down);
+    // public void OnPressMoveUp() => HandleDirectionalKey(Vector2.up, CameraController.GravityDirection.Up);
+
+    // ====== ここから既存の公開入力メソッドの「Pauseガード」を追加 ======
+    public void OnPressRotateLeft() { if (GameManager.IsPaused) return; blockGroup.TryRotate(90f); }
+    public void OnPressRotateRight() { if (GameManager.IsPaused) return; blockGroup.TryRotate(-90f); }
 
     public void OnPressHold()
     {
+        if (GameManager.IsPaused) return;
         bool didHold = GameManager.Instance.HoldCurrentBlock();
         if (didHold) blockGroup.DeleteGhost();
     }
 
-    // UIボタン用
-    public void OnPressMoveLeft() => HandleDirectionalKey(Vector2.left, CameraController.GravityDirection.Left);
-    public void OnPressMoveRight() => HandleDirectionalKey(Vector2.right, CameraController.GravityDirection.Right);
-    public void OnPressMoveDown() => HandleDirectionalKey(Vector2.down, CameraController.GravityDirection.Down);
-    public void OnPressMoveUp() => HandleDirectionalKey(Vector2.up, CameraController.GravityDirection.Up);
+    // UIボタン用（Pause中は無視）
+    public void OnPressMoveLeft() { if (GameManager.IsPaused) return; HandleDirectionalKey(Vector2.left, CameraController.GravityDirection.Left); }
+    public void OnPressMoveRight() { if (GameManager.IsPaused) return; HandleDirectionalKey(Vector2.right, CameraController.GravityDirection.Right); }
+    public void OnPressMoveDown() { if (GameManager.IsPaused) return; HandleDirectionalKey(Vector2.down, CameraController.GravityDirection.Down); }
+    public void OnPressMoveUp() { if (GameManager.IsPaused) return; HandleDirectionalKey(Vector2.up, CameraController.GravityDirection.Up); }
+
 
     public static void ResetSoftDrop()
     {
@@ -169,133 +189,20 @@ public class BlockController : MonoBehaviour
 
         // Debug.Log($"⬇️ SoftDrop x{SoftDropMultiplier:F2}");
     }
+
+    // ▼ UIから参照できるように公開ヘルパーを追加
+    public static void BumpSoftDropOnTapExternal()
+    {
+        if (current == null) return;
+        current.BumpSoftDropOnTap();
+    }
+
+    /// <summary>UI側のホールド繰り返し用：現在のSoftDrop倍率に応じた間隔を返す</summary>
+    public static float GetSoftDropInterval(float repeatMin, float repeatMax)
+    {
+        float mul = Mathf.Max(1f, SoftDropMultiplier);
+        // mul=1 → max（遅い）、mul=6 → min（速い）※キーボードと同じ式
+        return Mathf.Lerp(repeatMax, repeatMin, Mathf.Clamp01((mul - 1f) / 5f));
+    }
+
 }
-
-
-// using UnityEngine;
-
-// public class BlockController : MonoBehaviour
-// {
-//     private CameraController cameraController;
-//     private BlockGroup blockGroup;
-
-//     public static BlockController current;
-
-//     void Awake()
-//     {
-//         current = this;
-//     }
-
-//     void Start()
-//     {
-//         cameraController = FindObjectOfType<CameraController>();
-//         blockGroup = GetComponent<BlockGroup>();
-//     }
-
-//     void Update()
-//     {
-//         // 方向キーは全部「論理方向」で受ける
-//         if (Input.GetKeyDown(KeyCode.LeftArrow)) HandleDirectionalKey(Vector2.left);
-//         if (Input.GetKeyDown(KeyCode.RightArrow)) HandleDirectionalKey(Vector2.right);
-//         if (Input.GetKeyDown(KeyCode.UpArrow)) HandleDirectionalKey(Vector2.up);
-//         if (Input.GetKeyDown(KeyCode.DownArrow)) HandleDirectionalKey(Vector2.down);
-
-//         if (Input.GetKeyDown(KeyCode.C)) OnPressHold();
-//         if (Input.GetKeyDown(KeyCode.Z)) OnPressRotateLeft();
-//         if (Input.GetKeyDown(KeyCode.X)) OnPressRotateRight();
-//     }
-
-//     // ★コア判定：反重力キーならHardDrop、そうでなければ移動
-//     private void HandleDirectionalKey(Vector2 logicalDir)
-//     {
-//         Vector2 fallDirWorld = cameraController.TransformInput(Vector2.down); // 現在の落下方向(ワールド)
-//         Vector2 pressedWorld = cameraController.TransformInput(logicalDir);   // 押したキーのワールド方向
-
-//         // ほぼ逆向きならHardDrop（ドット積が -1 に近い）
-//         bool isOppositeToFall = Vector2.Dot(pressedWorld.normalized, fallDirWorld.normalized) < -0.99f;
-
-//         if (isOppositeToFall)
-//         {
-//             blockGroup.HardDrop();
-//         }
-//         else
-//         {
-//             if (blockGroup.TryMove(pressedWorld))
-//             {
-//                 blockGroup.lastMoveOrRotateTime = Time.time;
-//             }
-//         }
-//     }
-
-//     public void OnPressRotateLeft() => blockGroup.TryRotate(90f);
-//     public void OnPressRotateRight() => blockGroup.TryRotate(-90f);
-
-//     public void OnPressHold()
-//     {
-//         bool didHold = GameManager.Instance.HoldCurrentBlock();
-//         if (didHold) blockGroup.DeleteGhost();
-//     }
-
-//     // UIボタン用：全部同じ判定に通す（重力回転しても挙動が一致）
-//     public void OnPressMoveLeft() => HandleDirectionalKey(Vector2.left);
-//     public void OnPressMoveRight() => HandleDirectionalKey(Vector2.right);
-//     public void OnPressMoveDown() => HandleDirectionalKey(Vector2.down);
-//     public void OnPressMoveUp() => HandleDirectionalKey(Vector2.up);
-// }
-
-
-// // using UnityEngine;
-
-// // public class BlockController : MonoBehaviour
-// // {
-// //     private CameraController cameraController;
-// //     private BlockGroup blockGroup;
-
-// //     public static BlockController current; // ← これがポイント！
-
-// //     void Awake()
-// //     {
-// //         current = this; // 最後に出現したBlockControllerを登録
-// //     }
-
-// //     void Start()
-// //     {
-// //         cameraController = FindObjectOfType<CameraController>();
-// //         blockGroup = GetComponent<BlockGroup>();
-// //     }
-
-// //     void Update()
-// //     {
-// //         if (Input.GetKeyDown(KeyCode.LeftArrow)) OnPressMoveLeft();
-// //         if (Input.GetKeyDown(KeyCode.RightArrow)) OnPressMoveRight();
-// //         if (Input.GetKeyDown(KeyCode.DownArrow)) OnPressMoveDown();
-// //         if (Input.GetKeyDown(KeyCode.UpArrow)) OnPressHardDrop();
-// //         if (Input.GetKeyDown(KeyCode.C)) OnPressHold();
-// //         if (Input.GetKeyDown(KeyCode.Z)) OnPressRotateLeft();
-// //         if (Input.GetKeyDown(KeyCode.X)) OnPressRotateRight();
-// //     }
-
-// //     public void OnPressMove(Vector2 input)
-// //     {
-// //         Vector2 mappedInput = cameraController.TransformInput(input);
-// //         if (blockGroup.TryMove(mappedInput))
-// //         {
-// //             blockGroup.lastMoveOrRotateTime = Time.time;
-// //         }
-// //     }
-
-// //     public void OnPressRotateLeft() => blockGroup.TryRotate(90f);
-// //     public void OnPressRotateRight() => blockGroup.TryRotate(-90f);
-// //     public void OnPressHardDrop() => blockGroup.HardDrop();
-
-// //     public void OnPressHold()
-// //     {
-// //         bool didHold = GameManager.Instance.HoldCurrentBlock();
-// //         if (didHold) blockGroup.DeleteGhost();
-// //     }
-
-// //     // UIボタン用ラッパー
-// //     public void OnPressMoveLeft() => OnPressMove(Vector2.left);
-// //     public void OnPressMoveRight() => OnPressMove(Vector2.right);
-// //     public void OnPressMoveDown() => OnPressMove(Vector2.down);
-// // }

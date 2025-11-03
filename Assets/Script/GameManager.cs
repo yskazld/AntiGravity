@@ -8,8 +8,13 @@ using Random = UnityEngine.Random;
 
 public class GameManager : MonoBehaviour
 {
+
+    // 1) フィールド追加
+    public GameObject pausePanel; // ← Inspectorに割り当て（新規パネル）
+
     // GameManager フィールドに追加
     private bool stageClearRecorded = false;
+    private bool clearPanelShown = false;   // ステージ内で1度だけ表示するためのフラグ
 
 
     // ▼ 追加：一時停止フラグ（どこからでも読める）
@@ -105,11 +110,21 @@ public class GameManager : MonoBehaviour
         // ★ 新規ステージ開始時に必ず解除（static汚れの掃除）
         SetPaused(false);
         stageClearRecorded = false;
+        clearPanelShown = false;
 
         // 初期状態では透明にしておく
         Color c = stockBlockImage.color;
         c.a = 0f;
         stockBlockImage.color = c;
+
+        // クリア条件とパネルの初期化は最優先で実行（開始直後の誤判定防止）
+        int stageIndexAtAwake = StageSelectManager.selectedStageIndex;
+        clearLineTarget = StageSelectManager.GetClearLineCount(stageIndexAtAwake);
+        clearedLines = 0;
+        if (clearPanel != null)
+        {
+            clearPanel.SetActive(false);
+        }
     }
 
     IEnumerator Start()
@@ -144,13 +159,8 @@ public class GameManager : MonoBehaviour
         }
         FitBackgroundToCamera(); // ← これを追加！
 
-        clearLineTarget = StageSelectManager.GetClearLineCount(stage);
-        clearedLines = 0;
-
+        // Awake() でクリア条件とパネルは初期化済み
         UpdateLineProgressText();
-
-        // パネルを非表示で初期化
-        clearPanel.SetActive(false);
 
         // ★ タイマーUIはステージ9以外では非表示！
         if (gravityTimerText != null)
@@ -329,24 +339,50 @@ public class GameManager : MonoBehaviour
         // 復活猶予/ゲームオーバー重複のガード
         if (isGameOver || isReviving) return;
 
-        // ★ ここで最終確認：現在の落下中ブロックの最高YがTopLineを超えているか？
-        // （BlockGroup側の監視で十分な場合は省略可）
+        // ★ 最終確認：本当にTopLine超過があるかチェック（なければ無視）
+        const float EPS = 1e-4f;
+        bool exceeded = false;
+
+        // 1) 落下中のブロック（BlockGroup の子）を確認
         var active = FindObjectsOfType<BlockGroup>();
         foreach (var bg in active)
         {
             foreach (Transform c in bg.transform)
             {
                 float y = GridManager.GridMath.SnapWorld(c.position).y;
-                if (y > gameOverYThreshold + 1e-4f)
+                if (y > gameOverYThreshold + EPS)
                 {
-                    // OK: 条件充足
+                    exceeded = true;
+                    break;
+                }
+            }
+            if (exceeded) break;
+        }
+
+        // 2) グリッド登録済みのセルも保険で確認
+        if (!exceeded && GridManager.grid != null)
+        {
+            for (int x = 0; x < GridManager.width && !exceeded; x++)
+            {
+                for (int yIdx = 0; yIdx < GridManager.heightTotal; yIdx++)
+                {
+                    var t = GridManager.grid[x, yIdx];
+                    if (t == null) continue;
+                    if (!t) { GridManager.grid[x, yIdx] = null; continue; }
+                    if (t.position.y > gameOverYThreshold + EPS) { exceeded = true; break; }
                 }
             }
         }
 
+        if (!exceeded)
+        {
+            Debug.Log("ℹ️ TriggerGameOver が呼ばれたが、TopLine超過が見つからないため無視");
+            return;
+        }
+
         isGameOver = true;
         Debug.Log("🔴 Game Over!");
-        gameOverPanel.SetActive(true);
+        if (gameOverPanel != null) gameOverPanel.SetActive(true);
         // Time.timeScale = 0f;
         SetPaused(true); // ← 統一
     }
@@ -467,8 +503,9 @@ public class GameManager : MonoBehaviour
         UpdateLineProgressText();
         CheckAutoGravityRotation();
 
-        if (clearedLines == clearLineTarget)
+        if (!clearPanelShown && clearLineTarget > 0 && clearedLines >= clearLineTarget)
         {
+            RecordStageClearIfNeeded();                // ★ この瞬間に確定保存
             StartCoroutine(ShowClearPanelWithDelay()); // ← 遅延バージョンを使う！
         }
     }
@@ -489,8 +526,16 @@ public class GameManager : MonoBehaviour
     // }
     public void ShowClearPanel()
     {
+        if (clearPanelShown) return; // すでに表示済みなら何もしない
+        clearPanelShown = true;
         // ★ まず記録してしまう（続行してもOK、あとからタイトルに戻ってもOK）
-        RecordStageClear();
+        // RecordStageClear();
+
+        // ポーズでここを呼ばないようにする（呼ぶのは OnLineCleared → ShowClearPanel のみ）
+        if (clearedLines >= clearLineTarget)  // 念のための保険
+        {
+            RecordStageClearIfNeeded();
+        }
 
         clearPanel.SetActive(true);
         SetPaused(true);  // ★これだけでOK（Time.timeScale も内包）
@@ -520,19 +565,29 @@ public class GameManager : MonoBehaviour
         int currentStage = GameManager.Instance.currentStage;
         int unlocked = PlayerPrefs.GetInt("UnlockedStageCount", 1);
 
-        Debug.Log($"▶️ GoToTitleCoroutine開始: currentStage = {currentStage}, unlocked = {unlocked}");
+        Debug.Log($"▶️ GoToTitleCoroutine開始: currentStage = {currentStage}, unlocked = {unlocked}, clearedRecorded = {stageClearRecorded}");
 
-        if (currentStage >= unlocked)
+        // ここではクリア済みの場合のみ解放を記録する。
+        // 解放の一次記録は ShowClearPanel() -> RecordStageClear() で行っているため、
+        // 誤って未クリアでタイトルに戻ったときに解放されるのを防ぐ。
+        if (stageClearRecorded)
         {
-            PlayerPrefs.SetInt("UnlockedStageCount", currentStage + 1);
-            PlayerPrefs.SetInt("JustUnlocked", currentStage + 1); // ✅ 新ステージ解放演出用
-            PlayerPrefs.Save();
-
-            Debug.Log($"🔓 新ステージ解放: {currentStage + 1}");
+            int targetNext = currentStage + 1;
+            if (targetNext > unlocked)
+            {
+                PlayerPrefs.SetInt("UnlockedStageCount", targetNext);
+                PlayerPrefs.SetInt("JustUnlocked", targetNext); // タイトルでフェード演出に使用
+                PlayerPrefs.Save();
+                Debug.Log($"🔓 新ステージ解放: {targetNext}");
+            }
+            else
+            {
+                Debug.Log($"ℹ️ 解放は既に記録済み: unlocked={unlocked}, targetNext={targetNext}");
+            }
         }
         else
         {
-            Debug.Log($"🔒 既にステージ{currentStage + 1}は解放済み");
+            Debug.Log("⛔ 未クリアのため解放処理はスキップ");
         }
 
         yield return null; // 🔧 1フレーム待って保存反映
@@ -954,7 +1009,10 @@ public class GameManager : MonoBehaviour
     {
         Debug.Log("🧪[GM] GrantContinueBenefit: FillBlockGaps → ClearBlocksAboveTopLine → DeleteFullRows");
 
-        Time.timeScale = 1f;
+        // 広告後に入力が効かない原因: IsPaused が true のまま残る。
+        // timeScale のみを 1 に戻しても、各所の IsPaused ガードで入力が無効化されるため、
+        // 一元管理の SetPaused(false) で確実に復帰させる。
+        SetPaused(false);
 
         currentStageData = GameData.selectedStage;
         if (currentStageData != null)
@@ -1084,6 +1142,8 @@ public class GameManager : MonoBehaviour
         {
             adStarted = true;
             Debug.Log("📢 Reward Opened");
+            // フルスクリーン広告中は明示的にポーズ
+            SetPaused(true);
         };
 
         // ② 視聴完了は「権利OK」扱いにしておくだけ（付与は Close 後にまとめて）
@@ -1099,6 +1159,8 @@ public class GameManager : MonoBehaviour
         AdmobLibrary.OnRewardClosed = () =>
         {
             Debug.Log("📕 Reward Closed → 0.2s後に特典");
+            // 念のため一度再開して物理・入力を復帰
+            SetPaused(false);
             StartCoroutine(DelayAndGrant(0.2f));
         };
 
@@ -1233,29 +1295,65 @@ public class GameManager : MonoBehaviour
         // 必要なら各所に通知（BlockGroup を enable/disable など）
         OnPauseChanged?.Invoke(paused);
     }
-    // ステージクリアの記録を一元化
-    private void RecordStageClear()
-    {
-        if (stageClearRecorded) return;
+    // // ステージクリアの記録を一元化
+    // private void RecordStageClear()
+    // {
+    //     if (stageClearRecorded) return;
 
-        // 現在のステージ（1始まり） → 次のステージ番号
-        int targetNext = currentStage + 1;
+    //     // 現在のステージ（1始まり） → 次のステージ番号
+    //     int targetNext = currentStage + 1;
+    //     int unlocked = PlayerPrefs.GetInt("UnlockedStageCount", 1);
+
+    //     if (targetNext > unlocked)
+    //     {
+    //         PlayerPrefs.SetInt("UnlockedStageCount", targetNext);
+    //         PlayerPrefs.SetInt("JustUnlocked", targetNext); // タイトルでフェード演出に使用
+    //         PlayerPrefs.Save();
+    //         Debug.Log($"🔓 記録: UnlockedStageCount={targetNext}, JustUnlocked={targetNext}");
+    //     }
+    //     else
+    //     {
+    //         // 既に解放済みなら JustUnlocked は上書きしない（演出ループ防止）
+    //         Debug.Log($"ℹ️ 既に解放済み: unlocked={unlocked}, targetNext={targetNext}");
+    //     }
+
+    //     stageClearRecorded = true;
+    // }
+    // ★ GameManager 内に追加
+    private void RecordStageClearIfNeeded()
+    {
+        if (stageClearRecorded) return; // 二重防止
+
+        int current = currentStage;                 // 1始まり
+        int next = Mathf.Clamp(current + 1, 1, 999);
         int unlocked = PlayerPrefs.GetInt("UnlockedStageCount", 1);
 
-        if (targetNext > unlocked)
+        if (next > unlocked)
         {
-            PlayerPrefs.SetInt("UnlockedStageCount", targetNext);
-            PlayerPrefs.SetInt("JustUnlocked", targetNext); // タイトルでフェード演出に使用
+            PlayerPrefs.SetInt("UnlockedStageCount", next);
+            PlayerPrefs.SetInt("JustUnlocked", next); // タイトル側の演出用
             PlayerPrefs.Save();
-            Debug.Log($"🔓 記録: UnlockedStageCount={targetNext}, JustUnlocked={targetNext}");
+            Debug.Log($"🔓 記録: UnlockedStageCount={next}, JustUnlocked={next}");
         }
         else
         {
-            // 既に解放済みなら JustUnlocked は上書きしない（演出ループ防止）
-            Debug.Log($"ℹ️ 既に解放済み: unlocked={unlocked}, targetNext={targetNext}");
+            Debug.Log($"ℹ️ 既に開放済み: unlocked={unlocked}, targetNext={next}");
         }
 
-        stageClearRecorded = true;
+        stageClearRecorded = true; // フラグ確定
     }
 
+    // 2) ポーズボタンから呼ぶ用のメソッド
+    public void OpenPausePanel()
+    {
+        // クリア処理は一切しない！
+        if (pausePanel != null) pausePanel.SetActive(true);
+        SetPaused(true);
+    }
+
+    public void ClosePausePanel()
+    {
+        if (pausePanel != null) pausePanel.SetActive(false);
+        SetPaused(false);
+    }
 }

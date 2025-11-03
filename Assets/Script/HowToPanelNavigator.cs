@@ -20,9 +20,7 @@ public class HowToPanelNavigator : MonoBehaviour
     {
         if (root == null) root = gameObject;
         if (rootCanvasGroup == null) rootCanvasGroup = root.GetComponent<CanvasGroup>();
-        HideAll();
-        if (root) root.SetActive(false);
-        if (rootCanvasGroup) rootCanvasGroup.alpha = 0f;
+        ResetToClosedState();
     }
 
     // --- タイトルの「遊び方」ボタンに割り当てる ---
@@ -72,6 +70,14 @@ public class HowToPanelNavigator : MonoBehaviour
     void HideAll()
     {
         foreach (var p in pages) if (p) p.SetActive(false);
+    }
+
+    void ResetToClosedState()
+    {
+        HideAll();
+        current = -1;
+        if (rootCanvasGroup) rootCanvasGroup.alpha = 0f;
+        if (root) root.SetActive(false);
     }
 
     IEnumerator FadeTo(float target, System.Action onDone = null)

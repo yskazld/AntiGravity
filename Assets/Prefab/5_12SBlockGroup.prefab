@@ -50,6 +50,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 45eab851390e84c1d9ccfe48baa9f1e4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  holdDropMultiplier: 2
+  maxDropMultiplier: 8
   originalPrefab: {fileID: 5796668297990264438}
   ghostUnitPrefab: {fileID: 3355847624943289598, guid: f676d1c4e0cf041e7b4f9018588ffcbc, type: 3}
   collisionMask:
@@ -97,6 +99,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 182a0f9bffd384a56a0d848f8b39e2f9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  useHoldAutoRepeat: 1
+  downInitialDelay: 0.12
+  downRepeatMin: 0.05
+  downRepeatMax: 0.12
+  downTapWindow: 0.5
+  addPerTap: 0.75
+  maxMultiplier: 6
+  decayPerSec: 1.5
 --- !u!1001 &2787214141662624082
 PrefabInstance:
   m_ObjectHideFlags: 0

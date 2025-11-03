@@ -20,6 +20,7 @@ public class BGMManager : MonoBehaviour
     bool activeIsA = true;
     int currentIndex = -1;
     bool muted;
+    int adPauseDepth = 0; // 広告中の一時停止ネスト数
 
     void Awake()
     {
@@ -107,5 +108,27 @@ public class BGMManager : MonoBehaviour
         PlayerPrefs.SetFloat(KeyVol, masterVolume);
         PlayerPrefs.SetInt(KeyIdx, currentIndex);
         PlayerPrefs.Save();
+    }
+
+    // === 広告用一時停止 API ===
+    public static void PauseForAd()
+    {
+        if (Instance == null) return;
+        Instance.adPauseDepth++;
+        Instance.a.Pause();
+        Instance.b.Pause();
+    }
+
+    public static void ResumeAfterAd()
+    {
+        if (Instance == null) return;
+        if (Instance.adPauseDepth > 0) Instance.adPauseDepth--;
+        if (Instance.adPauseDepth > 0) return; // まだ他の広告で停止中
+
+        if (!Instance.muted)
+        {
+            Instance.a.UnPause();
+            Instance.b.UnPause();
+        }
     }
 }

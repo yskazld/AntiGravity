@@ -62,6 +62,10 @@ public class FakeRankingManager : MonoBehaviour
     void Awake()
     {
         parentCanvas = GetComponentInParent<Canvas>();
+        if (rankingPanel != null)
+        {
+            rankingPanel.SetActive(false);
+        }
     }
 
     // void Start()

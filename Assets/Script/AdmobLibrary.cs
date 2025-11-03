@@ -129,9 +129,16 @@ public class AdmobLibrary
     public static void RequestBanner(AdSize size, AdPosition position, bool collapsible)
     {
 #if UNITY_ANDROID
-    string adUnitId = "ca-app-pub-3940256099942544/6300978111"; // テストID: Banner (Android)
+    //自分のID
+    string adUnitId = "ca-app-pub-6073747809973329/3782890733"; // ← ご自身のユニットID
+
+    //テストプレイ用ID
+    //string adUnitId = "ca-app-pub-3940256099942544/6300978111"; // テストID: Banner (Android)
 #elif UNITY_IPHONE
-        string adUnitId = "ca-app-pub-3940256099942544/2934735716"; // テストID: Banner (iOS)
+        //自分のID
+        string adUnitId = "ca-app-pub-6073747809973329/3838746963"; 
+        // ← テストID
+        //string adUnitId = "ca-app-pub-3940256099942544/2934735716"; // テストID: Banner (iOS)
 #else
     string adUnitId = "unexpected_platform";
 #endif
@@ -219,15 +226,15 @@ public class AdmobLibrary
     {
 #if UNITY_ANDROID
         //自分のID
-        //string adUnitId = "ca-app-pub-6073747809973329/7516934840";
+        string adUnitId = "ca-app-pub-6073747809973329/2469809061";
 
         //テストプレイ用のID
-        string adUnitId = "ca-app-pub-3940256099942544/1033173712";
+        //string adUnitId = "ca-app-pub-3940256099942544/1033173712";
 #elif UNITY_IPHONE
         //自分のID 
-        //string adUnitId = "ca-app-pub-6073747809973329/4912589281";
+        string adUnitId = "ca-app-pub-6073747809973329/7502643894";
         //テストプレイ用のID
-        string adUnitId = "ca-app-pub-3940256099942544/4411468910";
+        //string adUnitId = "ca-app-pub-3940256099942544/4411468910";
 #else
         string adUnitId = "unexpected_platform";
 #endif
@@ -268,7 +275,12 @@ public class AdmobLibrary
                 // Raised when a click is recorded for an ad.
                 ad.OnAdClicked += () => { Debug.Log("Interstitial ad was clicked."); };
                 // Raised when an ad opened full screen content.
-                ad.OnAdFullScreenContentOpened += () => { Debug.Log("Interstitial ad full screen content opened."); };
+                ad.OnAdFullScreenContentOpened += () =>
+                {
+                    Debug.Log("Interstitial ad full screen content opened.");
+                    // BGMを一時停止
+                    BGMManager.PauseForAd();
+                };
                 // Raised when the ad closed full screen content.
                 ad.OnAdFullScreenContentClosed += () =>
                 {
@@ -276,6 +288,9 @@ public class AdmobLibrary
                     _interstitialAd.Destroy();
                     _interstitialAd = null;
                     InitInterstitial(); // ← ここ追加！
+
+                    // BGMを再開
+                    BGMManager.ResumeAfterAd();
 
                     // 🔽追加：広告閉じたら呼ぶ
                     OnCloseInterstitial?.Invoke();
@@ -286,6 +301,8 @@ public class AdmobLibrary
                 {
                     Debug.LogError("Interstitial ad failed to open full screen content " +
                                    "with error : " + error);
+                    // 念のためBGM復帰
+                    BGMManager.ResumeAfterAd();
                 };
                 _interstitialAd = ad;
                 OnLoadedInterstitial?.Invoke();
@@ -333,15 +350,15 @@ public class AdmobLibrary
         string adUnitId;
 #if UNITY_ANDROID
         //自分のID
-        //adUnitId = "ca-app-pub-6073747809973329/5284140287";
+        adUnitId = "ca-app-pub-6073747809973329/1156727399";
 
         //テストプレイ用のID
-        adUnitId = "ca-app-pub-3940256099942544/5224354917";
+        //adUnitId = "ca-app-pub-3940256099942544/5224354917";
 #elif UNITY_IPHONE
         //自分のID
-        //adUnitId = "ca-app-pub-6073747809973329/8985929182";
+        adUnitId = "ca-app-pub-6073747809973329/8843645722";
         //テストプレイ用のID
-        adUnitId = "ca-app-pub-3940256099942544/1712485313";
+        //adUnitId = "ca-app-pub-3940256099942544/1712485313";
 #else
         adUnitId = "unexpected_platform";
 #endif
@@ -378,6 +395,8 @@ public class AdmobLibrary
                 ad.OnAdFullScreenContentOpened += () =>
                 {
                     Debug.Log("Rewarded ad full screen content opened.");
+                    // 広告中はBGMを一時停止
+                    BGMManager.PauseForAd();
                     OnRewardOpened?.Invoke();   // ← 追加
                 };
 
@@ -403,6 +422,9 @@ public class AdmobLibrary
                     _rewardedAd = null;
 
                     LoadReward(); // 次回に備えて再ロード
+
+                    // BGMを再開
+                    BGMManager.ResumeAfterAd();
                 };
 
 
@@ -411,6 +433,8 @@ public class AdmobLibrary
                 {
                     Debug.LogError("Rewarded ad failed to open full screen content " +
                                    "with error : " + error);
+                    // 念のためBGM復帰
+                    BGMManager.ResumeAfterAd();
                 };
                 _rewardedAd = ad;
             });

@@ -17,15 +17,31 @@ public class BlockColorEditor : EditorWindow
         "#AF52DE", // Violet
     };
 
-    // ▼ 追加29色（重複なし・被りにくいバランス）
+    // // ▼ 追加29色（重複なし・被りにくいバランス）
+    // private static readonly string[] extra29 = new string[]
+    // {
+    //     "#FF6B6B", "#FF7043", "#FFD166", "#AEEA00", "#00E5FF",
+    //     "#42A5F5", "#5C6BC0", "#AB47BC", "#EC407A", "#8D6E63",
+    //     "#26A69A", "#66BB6A", "#9CCC65", "#26C6DA", "#29B6F6",
+    //     "#7E57C2", "#FF8A80", "#FFB74D", "#FFF176", "#B39DDB",
+    //     "#80CBC4", "#90CAF9", "#CE93D8", "#F06292", "#A1887F",
+    //     "#78909C", "#D4E157", "#8BC34A", "#C2185B"
+    // };
+
+    // ▼ 鮮やか重視の29色（灰・黒・茶を排除／被りを抑えて色相を広くカバー）
     private static readonly string[] extra29 = new string[]
     {
-        "#FF6B6B", "#FF7043", "#FFD166", "#AEEA00", "#00E5FF",
-        "#42A5F5", "#5C6BC0", "#AB47BC", "#EC407A", "#8D6E63",
-        "#26A69A", "#66BB6A", "#9CCC65", "#26C6DA", "#29B6F6",
-        "#7E57C2", "#FF8A80", "#FFB74D", "#FFF176", "#B39DDB",
-        "#80CBC4", "#90CAF9", "#CE93D8", "#F06292", "#A1887F",
-        "#78909C", "#D4E157", "#8BC34A", "#C2185B"
+    "#FF1744", "#FF5252", "#FF5A5F", // vivid reds　８〜１０
+    "#FF6D00", "#FF9100", "#FFAB40", // oranges　１１〜１３
+    "#FFC400", "#FFD740",            // amber/yellow (高明度)　１４〜１５
+    "#C6FF00", "#00E676", "#76FF03", // lime系　１６〜１８
+    "#00B8D4",                       // green accent　１９
+    "#1DE9B6", "#64FFDA",            // mint/teal　２０〜２１
+    "#00E5FF", "#18FFFF", "#00B0FF", // cyan系　２２〜２４
+    "#40C4FF", "#3D5AFE", "#2979FF", // light/blue　２５〜２７
+    "#651FFF", "#7C4DFF", "#E040FB", // indigo/deep purple　２８〜３０
+    "#B388FF", "#D500F9", "#F50057", // purple/magenta　３１〜３３
+    "#FF4081", "#AEEA00", "#FF80AB"  // pink系　３４〜３６
     };
 
     // 実際に使う36色（先頭7色固定＋残り29色→順序最適化ボタンで並び替え可能）

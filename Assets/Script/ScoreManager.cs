@@ -170,10 +170,10 @@ public class ScoreManager : MonoBehaviour
 
     private void UpdateUI()
     {
-        if (scoreText != null) scoreText.text = $"スコア: {ToZenkakuNumber(score)}";
-        if (lineText != null) lineText.text = $"ライン: {ToZenkakuNumber(linesCleared)}";
-        if (highScoreText != null) highScoreText.text = $"ハイスコア: {ToZenkakuNumber(stageHighScore)}";
-        if (highLineText != null) highLineText.text = $"ハイライン: {ToZenkakuNumber(stageHighLines)}";
+        if (scoreText != null) scoreText.text = $" {ToZenkakuNumber(score)}";
+        if (lineText != null) lineText.text = $" {ToZenkakuNumber(linesCleared)}";
+        if (highScoreText != null) highScoreText.text = $" {ToZenkakuNumber(stageHighScore)}";
+        if (highLineText != null) highLineText.text = $" {ToZenkakuNumber(stageHighLines)}";
     }
 
     private string ToZenkakuNumber(int number)

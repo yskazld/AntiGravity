@@ -92,6 +92,8 @@ public class StageUnlockManager : MonoBehaviour
 
     public void OnStageCleared(int clearedStageIndex)
     {
+        Debug.Log($"[OnStageCleared] index={clearedStageIndex}, time={Time.time}, scene={UnityEngine.SceneManagement.SceneManager.GetActiveScene().name}");
+
         UnlockNextStage(clearedStageIndex);
         StartCoroutine(FadeInStage(clearedStageIndex));
     }
@@ -100,6 +102,7 @@ public class StageUnlockManager : MonoBehaviour
     public void UnlockNextStage(int currentStage)
     {
         int unlocked = PlayerPrefs.GetInt("UnlockedStageCount", 1);
+         Debug.Log($"[UnlockNextStage] arg(currentStage)={currentStage}, unlocked(before)={unlocked}");
         if (currentStage >= unlocked)
         {
             PlayerPrefs.SetInt("UnlockedStageCount", currentStage + 1);
