@@ -180,8 +180,9 @@ public class GameManager : MonoBehaviour
 
         // 📌 カメラ制御の初期化
         CameraController cameraController = FindObjectOfType<CameraController>();
-        // 🎯 最初の角度はすべて 0° に固定！
-        cameraController.SetDirection(0);
+        // 🎯 ステージに応じた初期角度（2/4/6/8は180°開始）
+        int initialAngle = (stage == 2 || stage == 4 || stage == 6 || stage == 8) ? 180 : 0;
+        cameraController.SetDirection(initialAngle);
 
         // ステージサイズに応じて回転を許可するかどうか
         if (StageSetup.stageSizeType == StageSetup.StageSizeType.SquareSmall ||
