@@ -129,6 +129,7 @@ public class GameManager : MonoBehaviour
 
     IEnumerator Start()
     {
+        AdmobLibrary.FirstSetting();
         AdmobLibrary.LoadReward(); // 初回ロード
         currentStage = StageSelectManager.selectedStageIndex; // ← ⭐️これを追加！！
 
@@ -607,8 +608,9 @@ public class GameManager : MonoBehaviour
 
         if (adPlayed)
         {
-            // ✅ 広告が閉じられるまで待つ
-            yield return new WaitUntil(() => adClosed);
+            // ✅ 広告が閉じられるまで待つ。ただし無限待機は避ける。
+            float timeout = Time.unscaledTime + 5f;
+            yield return new WaitUntil(() => adClosed || Time.unscaledTime >= timeout);
             AdmobLibrary.OnCloseInterstitial -= onClosed;
         }
         else
@@ -877,7 +879,8 @@ public class GameManager : MonoBehaviour
 
         if (adPlayed)
         {
-            yield return new WaitUntil(() => adClosed);
+            float timeout = Time.unscaledTime + 5f;
+            yield return new WaitUntil(() => adClosed || Time.unscaledTime >= timeout);
             AdmobLibrary.OnCloseInterstitial -= onClosed;
         }
         else

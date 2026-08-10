@@ -13,10 +13,12 @@ public class StageSelector : MonoBehaviour
 
     void Start()
     {
+        AdmobLibrary.FirstSetting();
+
         // バナー広告を画面上部に表示（AdPosition.Top）
         AdmobLibrary.RequestBanner(AdSize.Banner, AdPosition.Top, false);
 
-        AdmobLibrary.InitInterstitial();  // ←これを追加
+        AdmobLibrary.InitInterstitial();
 
         // 他の初期化処理...
     }
@@ -77,6 +79,7 @@ public class StageSelector : MonoBehaviour
     public void CloseStagePanel()
     {
         stagePanel.SetActive(false);
+        AdmobLibrary.ShowBanner();
     }
 
 }

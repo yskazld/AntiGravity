@@ -9,6 +9,8 @@ using UnityEngine;
 public class AdmobLibrary
 {
 
+    private static bool _isInitialized = false;
+
     // 先頭のフィールド群に追加
     public static Action OnRewardOpened;   // リワードがフルスクリーンで開いた
     public static Action OnRewardClosed;   // リワードを閉じた
@@ -29,6 +31,13 @@ public class AdmobLibrary
     /// </summary>
     public static void FirstSetting()
     {
+        if (_isInitialized)
+        {
+            return;
+        }
+
+        _isInitialized = true;
+
         //13歳以下を対象と「する」場合はtrue
         RequestConfiguration request = new RequestConfiguration
         {
@@ -42,7 +51,6 @@ public class AdmobLibrary
         {
             // This callback is called once the MobileAds SDK is initialized.
             InitInterstitial();
-
         });
     }
 
@@ -217,6 +225,18 @@ public class AdmobLibrary
         }
     }
 
+    public static void ShowBanner()
+    {
+        if (_bannerView != null)
+        {
+            _bannerView.Show();
+            Debug.Log("📢 バナー広告を再表示しました");
+        }
+        else
+        {
+            Debug.LogWarning("⚠️ バナー広告を再表示できません。バナーが存在しません。");
+        }
+    }
 
 
     /// <summary>
@@ -294,7 +314,6 @@ public class AdmobLibrary
 
                     // 🔽追加：広告閉じたら呼ぶ
                     OnCloseInterstitial?.Invoke();
-                    OnCloseInterstitial = null; // 念のためクリア
                 };
                 // Raised when the ad failed to open full screen content.
                 ad.OnAdFullScreenContentFailed += (AdError error) =>
@@ -312,17 +331,19 @@ public class AdmobLibrary
     /// <summary>
     /// インタースティシャルを出す
     /// </summary>
-    public static void PlayInterstitial()
+    public static bool PlayInterstitial()
     {
         Debug.Log("PlayInterstitial");
         if (_interstitialAd != null && _interstitialAd.CanShowAd())
         {
             Debug.Log("Showing interstitial ad.");
             _interstitialAd.Show();
+            return true;
         }
         else
         {
             Debug.LogError("Interstitial ad is not ready yet.");
+            return false;
         }
     }
     public static bool IsInterstitialReady()
@@ -339,6 +360,7 @@ public class AdmobLibrary
         {
             Debug.Log("DestroyInterstitial");
             _interstitialAd.Destroy();
+            _interstitialAd = null;
         }
     }
 
@@ -363,7 +385,11 @@ public class AdmobLibrary
         adUnitId = "unexpected_platform";
 #endif
         var adRequest = new AdRequest();
-        _rewardedAd = null;
+        if (_rewardedAd != null)
+        {
+            _rewardedAd.Destroy();
+            _rewardedAd = null;
+        }
         RewardedAd.Load(adUnitId, adRequest,
             (RewardedAd ad, LoadAdError error) =>
             {
@@ -469,6 +495,7 @@ public class AdmobLibrary
         if (_rewardedAd != null)
         {
             _rewardedAd.Destroy();
+            _rewardedAd = null;
         }
     }
 
